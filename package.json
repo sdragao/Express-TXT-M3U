@@ -1,0 +1,36 @@
+{
+  "name": "express-txt-m3u",
+  "version": "1.0.0",
+  "description": "Leitor e editor local de ficheiros TXT, M3U e M3U8",
+  "main": "desktop/main.cjs",
+  "author": "Express TXT-M3U",
+  "license": "MIT",
+  "scripts": {
+    "build:windows": "electron-builder --win portable --x64"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "pt.pt.expresstxtm3u",
+    "productName": "Express TXT-M3U",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "desktop/main.cjs",
+      "package.json"
+    ],
+    "asar": true,
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    }
+  }
+}
