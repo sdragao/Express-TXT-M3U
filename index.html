@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827"><meta name="description" content="Leitor e editor rápido de listas M3U e ficheiros TXT.">
+<title>Express TXT/M3U</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#131e30;--panel2:#1b2940;--line:#2a3a53;--txt:#edf4ff;--muted:#9aabc2;--blue:#48a6ff;--green:#32c58a;--red:#ff7474}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:18px 16px 14px;background:#101827;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:12px;background:linear-gradient(145deg,#1688ed,#32c58a);display:grid;place-items:center;font-weight:900;font-size:17px;color:#071321}.brand h1{font-size:20px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}
+main{max-width:1000px;margin:auto;padding:14px;display:grid;gap:12px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:15px;padding:13px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}button,.filebtn{border:1px solid var(--line);background:var(--panel2);color:var(--txt);border-radius:10px;padding:11px 13px;font:600 13px system-ui;cursor:pointer;min-height:42px}button.primary,.filebtn.primary{background:var(--blue);color:#061626;border-color:var(--blue)}button.good{background:#145b47;border-color:#20795d}button:active{transform:scale(.98)}
+input[type=file]{display:none}label.filebtn{display:inline-flex;align-items:center}
+.tools{display:grid;grid-template-columns:1fr 1fr;gap:8px}.field{min-width:0}.field label{display:block;color:var(--muted);font-size:12px;margin:0 0 5px}.field input{width:100%;background:#0b1423;border:1px solid var(--line);color:var(--txt);border-radius:9px;padding:11px;font:14px system-ui;min-width:0}
+.searchrow{display:flex;gap:8px}.searchrow input{flex:1;min-width:0}
+#editor{width:100%;height:min(58vh,650px);min-height:300px;resize:vertical;background:#08111e;color:#e8f1ff;border:1px solid var(--line);border-radius:10px;padding:13px;font:13px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace;white-space:pre;tab-size:2;outline:none}
+.status{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:8px}.hint{color:var(--muted);font-size:12px;line-height:1.5}.result{color:var(--green);font-size:13px;min-height:18px;margin-top:7px}.check{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;margin-top:8px}
+.drop{border:1px dashed #49617f;border-radius:12px;padding:13px;text-align:center;color:var(--muted);font-size:12px}.drop.over{border-color:var(--blue);background:#10243a}
+@media(min-width:700px){main{padding:22px}.tools{grid-template-columns:1fr 1fr 1fr}.panel{padding:16px}}
+</style></head>
+<body>
+<header><div class="brand"><div class="logo">TXT</div><div><h1>Express TXT/M3U</h1><p>Leitor, conversor e editor de listas</p></div></div></header>
+<main>
+<section class="panel">
+<div class="actions">
+<label class="filebtn primary" for="file">Abrir M3U / TXT</label><input id="file" type="file" accept=".m3u,.m3u8,.txt,text/plain,audio/x-mpegurl,application/vnd.apple.mpegurl">
+<button id="saveTxt" class="good">Guardar TXT</button><button id="saveM3u">Guardar M3U</button>
+<button id="copyAll">Copiar tudo</button>
+</div>
+<div class="drop" id="drop" style="margin-top:10px">Também podes arrastar um ficheiro M3U ou TXT para aqui.</div>
+<div class="status"><span id="filename">Nenhum ficheiro aberto</span><span id="stats">0 linhas · 0 caracteres</span></div>
+<p class="hint">Os ficheiros são processados localmente. O original nunca é alterado; guarda o resultado num novo ficheiro.</p>
+</section>
+<section class="panel">
+<strong>Pesquisar no documento</strong>
+<div class="searchrow" style="margin-top:9px"><input id="search" placeholder="Palavra ou frase a procurar"><button id="find" class="primary">Pesquisar</button><button id="next">Seguinte</button></div>
+<div class="result" id="searchResult" aria-live="polite"></div>
+</section>
+<section class="panel">
+<strong>Substituir em todo o documento</strong>
+<div class="tools" style="margin-top:9px">
+<div class="field"><label for="old">Texto a substituir</label><input id="old" placeholder="Palavra ou frase original"></div>
+<div class="field"><label for="replacement">Substituir por</label><input id="replacement" placeholder="Novo texto"></div>
+<div class="field" style="display:flex;align-items:end"><button id="replace" class="primary" style="width:100%">Substituir tudo</button></div>
+</div>
+<label class="check"><input id="case" type="checkbox"> Distinguir maiúsculas de minúsculas</label>
+<div class="result" id="replaceResult" aria-live="polite"></div>
+</section>
+<section class="panel">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:9px"><strong>Conteúdo do ficheiro</strong><span class="hint">Podes editar diretamente</span></div>
+<textarea id="editor" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Abre um ficheiro M3U ou TXT para começar..."></textarea>
+<div class="actions" style="margin-top:9px"><button id="copyLines">Copiar linha(s) selecionada(s)</button><button id="selectAll">Selecionar tudo</button><button id="clear">Limpar editor</button></div>
+<div class="status"><span id="selectionInfo">Seleciona texto para copiar linhas específicas.</span><span>Codificação UTF-8</span></div>
+</section>
+<footer class="hint" style="text-align:center;padding:2px 0 18px">Express TXT/M3U · Versão 1.0 · Funciona offline</footer>
+</main>
+<script>
+(()=>{'use strict';
+const $=id=>document.getElementById(id), editor=$('editor');
+let currentName='lista.txt', searchMatches=[], matchIndex=-1, searchTerm='';
+function updateStats(){const v=editor.value;const lines=v.length?((v.match(/\n/g)||[]).length+1):0;$('stats').textContent=lines.toLocaleString('pt-PT')+' linhas · '+v.length.toLocaleString('pt-PT')+' caracteres';}
+function setStatus(msg){$('searchResult').textContent=msg;}
+function openFile(file){if(!file)return;const reader=new FileReader();reader.onerror=()=>alert('Não foi possível ler o ficheiro.');reader.onload=()=>{editor.value=String(reader.result??'').replace(/^\uFEFF/,'');currentName=file.name||'lista.txt';$('filename').textContent=currentName;updateStats();setStatus('Ficheiro carregado com sucesso.');$('replaceResult').textContent='';searchMatches=[];matchIndex=-1;};reader.readAsText(file,'UTF-8');}
+$('file').addEventListener('change',e=>{openFile(e.target.files[0]);e.target.value='';});
+editor.addEventListener('input',updateStats);
+function download(ext){const blob=new Blob([editor.value],{type:'text/plain;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');const base=currentName.replace(/\.(m3u8?|txt)$/i,'')||'lista';a.href=url;a.download=base+'.'+ext;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);}
+$('saveTxt').onclick=()=>download('txt');$('saveM3u').onclick=()=>download('m3u');
+$('copyAll').onclick=async()=>{if(!editor.value){setStatus('Não há conteúdo para copiar.');return;}try{await navigator.clipboard.writeText(editor.value);setStatus('Documento copiado.');}catch{editor.select();document.execCommand('copy');setStatus('Documento copiado.');}};
+$('selectAll').onclick=()=>{editor.focus();editor.select();};
+$('clear').onclick=()=>{if(editor.value&&!confirm('Queres limpar o conteúdo do editor?'))return;editor.value='';updateStats();setStatus('');$('replaceResult').textContent='';};
+function doSearch(){const term=$('search').value;if(!term){setStatus('Escreve uma palavra ou frase para pesquisar.');return;}const text=editor.value.toLocaleLowerCase();const q=term.toLocaleLowerCase();searchMatches=[];let pos=0;while((pos=text.indexOf(q,pos))!==-1){searchMatches.push(pos);pos+=Math.max(1,q.length);}searchTerm=term;matchIndex=-1;if(!searchMatches.length){setStatus('Não foram encontrados resultados.');return;}jumpNext();setStatus(searchMatches.length.toLocaleString('pt-PT')+' ocorrência(s) encontrada(s).');}
+function jumpNext(){if(!searchMatches.length)return;matchIndex=(matchIndex+1)%searchMatches.length;const start=searchMatches[matchIndex],end=start+searchTerm.length;editor.focus();editor.setSelectionRange(start,end);const before=editor.value.slice(0,start);const line=(before.match(/\n/g)||[]).length;const lineHeight=20;editor.scrollTop=Math.max(0,line*lineHeight-editor.clientHeight/2);$('searchResult').textContent=(matchIndex+1)+' de '+searchMatches.length+' ocorrência(s) · linha '+(line+1);}
+$('find').onclick=doSearch;$('next').onclick=jumpNext;$('search').addEventListener('keydown',e=>{if(e.key==='Enter')doSearch();});
+$('replace').onclick=()=>{const old=$('old').value;if(!old){$('replaceResult').textContent='Escreve o texto que queres substituir.';return;}const replacement=$('replacement').value;const original=editor.value;let count=0;if($('case').checked){let at=0;while((at=original.indexOf(old,at))!==-1){count++;at+=old.length;}}else{const escaped=old.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');count=(original.match(new RegExp(escaped,'gi'))||[]).length;}if(!count){$('replaceResult').textContent='Não foi encontrada essa palavra ou frase.';return;}if(!confirm('Substituir '+count.toLocaleString('pt-PT')+' ocorrência(s) em todo o documento?'))return;if($('case').checked)editor.value=original.split(old).join(replacement);else editor.value=original.replace(new RegExp(old.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'gi'),()=>replacement);updateStats();searchMatches=[];$('replaceResult').textContent=count.toLocaleString('pt-PT')+' ocorrência(s) substituída(s).';};
+$('copyLines').onclick=async()=>{if(!editor.value)return;let a=editor.selectionStart,b=editor.selectionEnd;if(a===b){a=editor.value.lastIndexOf('\n',Math.max(0,a-1))+1;b=editor.value.indexOf('\n',a);if(b<0)b=editor.value.length;}else{a=editor.value.lastIndexOf('\n',Math.max(0,a-1))+1;const n=editor.value.indexOf('\n',b);b=n<0?editor.value.length:n;}const selected=editor.value.slice(a,b);try{await navigator.clipboard.writeText(selected);$('selectionInfo').textContent='Linha(s) copiada(s).';}catch{$('selectionInfo').textContent='Não foi possível aceder à área de transferência.';}};
+const drop=$('drop');['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over');}));['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over');}));drop.addEventListener('drop',e=>openFile(e.dataTransfer.files[0]));
+updateStats();
+})();
+</script></body></html>
